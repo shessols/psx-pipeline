@@ -13,6 +13,7 @@ try:  # python-dotenv is optional at runtime
 except ImportError:  # pragma: no cover
     pass
 
+DEFAULT_BASE_URL = "https://dps.psx.com.pk"
 DEFAULT_SYMBOLS = "OGDC,PPL,HBL,MCB,LUCK,ENGRO,FFC,HUBC,SYS,TRG"
 
 
@@ -23,9 +24,13 @@ def _symbols_from_env() -> list[str]:
 
 @dataclass(frozen=True)
 class Settings:
-    base_url: str = field(default_factory=lambda: os.getenv("PSX_BASE_URL", "https://dps.psx.com.pk"))
+    base_url: str = field(
+        default_factory=lambda: os.getenv("PSX_BASE_URL", "https://dps.psx.com.pk")
+    )
     symbols: list[str] = field(default_factory=_symbols_from_env)
-    request_timeout: int = field(default_factory=lambda: int(os.getenv("PSX_REQUEST_TIMEOUT", "20")))
+    request_timeout: int = field(
+        default_factory=lambda: int(os.getenv("PSX_REQUEST_TIMEOUT", "20"))
+    )
     data_dir: Path = field(default_factory=lambda: Path(os.getenv("DATA_DIR", "data")))
     s3_bucket: str | None = field(default_factory=lambda: os.getenv("S3_BUCKET") or None)
     s3_prefix: str = field(default_factory=lambda: os.getenv("S3_PREFIX", "psx/raw"))

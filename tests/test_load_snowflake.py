@@ -60,8 +60,9 @@ def _prices():
 
 def test_load_prices_stages_then_merges(fake_write_pandas):
     conn = FakeConn()
-    symbols = pd.DataFrame([["OGDC", "Oil & Gas Development", "E&P"]],
-                           columns=["symbol", "company_name", "sector"])
+    symbols = pd.DataFrame(
+        [["OGDC", "Oil & Gas Development", "E&P"]], columns=["symbol", "company_name", "sector"]
+    )
     n = load_snowflake.load_prices(_prices(), symbols, conn=conn)
     assert n == 1
     assert [t for t, _ in fake_write_pandas] == ["STG_DIM_SYMBOL", "STG_FCT_DAILY_PRICE"]

@@ -64,7 +64,9 @@ def fetch_psx_month(
             return resp.text
         except requests.RequestException as exc:  # network or HTTP error
             last_error = exc
-            log.warning("PSX fetch failed (%s %s-%02d, try %d): %s", symbol, year, month, attempt, exc)
+            log.warning(
+                "PSX fetch failed (%s %s-%02d, try %d): %s", symbol, year, month, attempt, exc
+            )
             time.sleep(2 ** (attempt - 1))
     raise ExtractError(f"Could not fetch {symbol} {year}-{month:02d}") from last_error
 
@@ -149,4 +151,3 @@ def extract_psx(
     if not frames:
         raise ExtractError("No data extracted for any symbol")
     return pd.concat(frames, ignore_index=True)
-

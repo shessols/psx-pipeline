@@ -14,8 +14,16 @@ from datetime import date, timedelta
 from pathlib import Path
 
 START_LEVELS = {
-    "OGDC": 210.0, "PPL": 170.0, "HBL": 160.0, "MCB": 250.0, "LUCK": 330.0,
-    "ENGRO": 300.0, "FFC": 330.0, "HUBC": 140.0, "SYS": 150.0, "TRG": 70.0,
+    "OGDC": 210.0,
+    "PPL": 170.0,
+    "HBL": 160.0,
+    "MCB": 250.0,
+    "LUCK": 330.0,
+    "ENGRO": 300.0,
+    "FFC": 330.0,
+    "HUBC": 140.0,
+    "SYS": 150.0,
+    "TRG": 70.0,
 }
 START, END = date(2026, 11, 2), date(2026, 12, 18)
 OUT = Path(__file__).resolve().parents[1] / "data" / "sample" / "psx_eod_sample.csv"

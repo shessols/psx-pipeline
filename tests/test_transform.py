@@ -12,7 +12,9 @@ def raw(rows):
 
 
 def test_standardize_parses_commas_and_dates():
-    df = transform.standardize(raw([["ogdc", "Dec 18, 2026", "1,213.9", "1,218", "1,213.5", "1,217.6", "4,120,000"]]))
+    df = transform.standardize(
+        raw([["ogdc", "Dec 18, 2026", "1,213.9", "1,218", "1,213.5", "1,217.6", "4,120,000"]])
+    )
     row = df.iloc[0]
     assert row["symbol"] == "OGDC"
     assert str(row["trade_date"]) == "2026-12-18"
