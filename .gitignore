@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets: never commit real credentials
+.env
+*.pem
+*.p8
+*.key
+
+# Local pipeline output (raw landing + processed files)
+data/landing/
+data/processed/
+
+# Airflow local state
+airflow.db
+logs/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

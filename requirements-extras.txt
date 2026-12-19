@@ -1,0 +1,5 @@
+# Needed only for the cloud parts (Snowflake load, S3 upload, Airflow).
+-r requirements.txt
+snowflake-connector-python[pandas]>=3.6
+boto3>=1.34
+apache-airflow>=2.8,<3

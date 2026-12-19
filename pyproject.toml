@@ -1,0 +1,21 @@
+[project]
+name = "psx-pipeline"
+version = "0.1.0"
+description = "Daily Pakistan Stock Exchange (PSX) end-of-day price pipeline: Python, Airflow, Snowflake, AWS S3."
+requires-python = ">=3.10"
+readme = "README.md"
+license = { text = "MIT" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
