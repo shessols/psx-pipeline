@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import extract, transform
+from . import analytics, extract, transform
 from .config import Settings
 
 log = logging.getLogger(__name__)
@@ -58,12 +58,15 @@ def run_extract(
 
 
 def run_transform(raw_path: Path) -> Path:
-    """Clean raw.csv into prices.csv (+ rejects.csv) next to it."""
+    """Clean raw.csv into prices.csv (+ rejects.csv, moving_averages.csv) next to it."""
     raw = pd.read_csv(raw_path, dtype=str)
     result = transform.clean(raw)
     prices_path = raw_path.with_name("prices.csv")
     result.prices.to_csv(prices_path, index=False)
     result.rejects.to_csv(raw_path.with_name("rejects.csv"), index=False)
+    analytics.moving_averages(result.prices).to_csv(
+        raw_path.with_name("moving_averages.csv"), index=False
+    )
     log.info("Transform summary: %s", result.summary)
     return prices_path
 
