@@ -19,6 +19,8 @@ def test_sample_run_end_to_end(tmp_path, monkeypatch):
     assert (out / "rejects.csv").exists()
     ma = pd.read_csv(out / "moving_averages.csv")
     assert {"ma_20", "ma_50"} <= set(ma.columns)
+    snap = pd.read_csv(out / "latest_snapshot.csv")
+    assert len(snap) == 10 and "high_52w" in snap.columns
 
 
 def test_settings_reads_symbols_from_env(monkeypatch):

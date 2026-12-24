@@ -1,11 +1,39 @@
 USE SCHEMA PSX.MARTS;
 
--- Latest close per symbol, with sector.
+-- Latest close per symbol, with sector and the 52-week range.
+-- The range uses daily HIGH/LOW over the 365 days ending on the symbol's latest trade date
+-- (same rule as psx_pipeline.analytics.latest_snapshot).
 CREATE OR REPLACE VIEW V_LATEST_CLOSE AS
-SELECT f.SYMBOL, d.COMPANY_NAME, d.SECTOR, f.TRADE_DATE, f.CLOSE, f.DAILY_RETURN_PCT, f.VOLUME
-FROM FCT_DAILY_PRICE f
-LEFT JOIN DIM_SYMBOL d ON d.SYMBOL = f.SYMBOL
-QUALIFY ROW_NUMBER() OVER (PARTITION BY f.SYMBOL ORDER BY f.TRADE_DATE DESC) = 1;
+WITH latest AS (
+    SELECT SYMBOL, TRADE_DATE, CLOSE, DAILY_RETURN_PCT, VOLUME
+    FROM FCT_DAILY_PRICE
+    QUALIFY ROW_NUMBER() OVER (PARTITION BY SYMBOL ORDER BY TRADE_DATE DESC) = 1
+),
+year_range AS (
+    SELECT f.SYMBOL, MAX(f.HIGH) AS HIGH_52W, MIN(f.LOW) AS LOW_52W, COUNT(*) AS DAYS_IN_WINDOW
+    FROM FCT_DAILY_PRICE f
+    JOIN latest l
+      ON l.SYMBOL = f.SYMBOL
+     AND f.TRADE_DATE > DATEADD(YEAR, -1, l.TRADE_DATE)
+     AND f.TRADE_DATE <= l.TRADE_DATE
+    GROUP BY f.SYMBOL
+)
+SELECT
+    l.SYMBOL,
+    d.COMPANY_NAME,
+    d.SECTOR,
+    l.TRADE_DATE,
+    l.CLOSE,
+    l.DAILY_RETURN_PCT,
+    l.VOLUME,
+    y.HIGH_52W,
+    y.LOW_52W,
+    y.DAYS_IN_WINDOW,
+    ROUND((1 - l.CLOSE / NULLIF(y.HIGH_52W, 0)) * 100, 4) AS PCT_BELOW_52W_HIGH,
+    ROUND((l.CLOSE / NULLIF(y.LOW_52W, 0) - 1) * 100, 4) AS PCT_ABOVE_52W_LOW
+FROM latest l
+LEFT JOIN year_range y ON y.SYMBOL = l.SYMBOL
+LEFT JOIN DIM_SYMBOL d ON d.SYMBOL = l.SYMBOL;
 
 -- 20- and 50-trading-day simple moving averages of close per symbol.
 -- An average stays NULL until the symbol has the full window of days

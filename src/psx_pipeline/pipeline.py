@@ -58,7 +58,7 @@ def run_extract(
 
 
 def run_transform(raw_path: Path) -> Path:
-    """Clean raw.csv into prices.csv (+ rejects.csv, moving_averages.csv) next to it."""
+    """Clean raw.csv into prices.csv (+ rejects, moving averages, latest snapshot) next to it."""
     raw = pd.read_csv(raw_path, dtype=str)
     result = transform.clean(raw)
     prices_path = raw_path.with_name("prices.csv")
@@ -66,6 +66,9 @@ def run_transform(raw_path: Path) -> Path:
     result.rejects.to_csv(raw_path.with_name("rejects.csv"), index=False)
     analytics.moving_averages(result.prices).to_csv(
         raw_path.with_name("moving_averages.csv"), index=False
+    )
+    analytics.latest_snapshot(result.prices).to_csv(
+        raw_path.with_name("latest_snapshot.csv"), index=False
     )
     log.info("Transform summary: %s", result.summary)
     return prices_path

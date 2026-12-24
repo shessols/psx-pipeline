@@ -37,7 +37,7 @@ flowchart LR
 | Transform | pandas | Types, 7 data-quality rules, de-duplication, previous close and daily % return |
 | Warehouse | Snowflake | Star schema, idempotent `MERGE` on `(SYMBOL, TRADE_DATE)` |
 | Orchestration | Airflow (TaskFlow API) | `extract -> transform -> load`, retries, weekday schedule |
-| Quality | pytest, ruff, GitHub Actions | 25 tests, lint and an offline end-to-end run on every push |
+| Quality | pytest, ruff, GitHub Actions | 27 tests, lint and an offline end-to-end run on every push |
 
 ## Data model
 
@@ -91,7 +91,8 @@ ruff check . && ruff format --check .
 ```
 
 Output lands in `data/processed/<run-date>/` as `raw.csv`, `prices.csv`, `rejects.csv` and
-`moving_averages.csv` (20- and 50-trading-day averages of close per symbol).
+`moving_averages.csv` (20- and 50-trading-day averages of close per symbol) and
+`latest_snapshot.csv` (latest close per symbol with its 52-week high and low).
 
 ### Airflow
 

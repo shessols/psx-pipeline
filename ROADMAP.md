@@ -5,7 +5,7 @@ Each item stands on its own, so they can be done one at a time.
 
 ## Data and transforms
 - [x] 1. Add a 20-day and 50-day moving average view in Snowflake (`V_MOVING_AVERAGES`), plus the same metric in Python (`moving_averages.csv`).
-- [ ] 2. Add 52-week high/low columns to `V_LATEST_CLOSE`.
+- [x] 2. Add 52-week high/low columns to `V_LATEST_CLOSE`, plus the same in Python (`latest_snapshot.csv`).
 - [ ] 3. Add a rule that rejects a day's close that moves more than the PSX circuit-breaker limit from the previous close.
 - [ ] 4. Expand `data/reference/symbols.csv` from 10 to the full KSE-30 list.
 - [ ] 5. Add a sector-level daily return view (`V_SECTOR_RETURNS`, volume-weighted).

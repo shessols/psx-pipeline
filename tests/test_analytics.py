@@ -38,3 +38,46 @@ def test_sample_data_has_20_day_but_not_50_day_averages(sample_csv):
     last = ma.groupby("symbol").tail(1)
     assert last["ma_20"].notna().all()  # 35 trading days in the sample
     assert last["ma_50"].isna().all()
+
+
+def ohlc(symbol, rows):
+    return pd.DataFrame(
+        [
+            {
+                "symbol": symbol,
+                "trade_date": pd.Timestamp(d).date(),
+                "high": h,
+                "low": lo,
+                "close": c,
+                "daily_return_pct": None,
+                "volume": 1,
+            }
+            for d, h, lo, c in rows
+        ]
+    )
+
+
+def test_latest_snapshot_uses_highs_and_lows_from_last_year_only():
+    df = ohlc(
+        "OGDC",
+        [
+            ("2025-12-01", 500, 400, 450),  # more than a year before the latest day
+            ("2026-06-01", 300, 80, 200),
+            ("2026-12-18", 220, 190, 200),
+        ],
+    )
+    snap = analytics.latest_snapshot(df).iloc[0]
+    assert str(snap["trade_date"]) == "2026-12-18"
+    assert snap["high_52w"] == 300
+    assert snap["low_52w"] == 80
+    assert snap["days_in_window"] == 2
+    assert snap["pct_below_52w_high"] == pytest.approx(33.3333)
+    assert snap["pct_above_52w_low"] == pytest.approx(150.0)
+
+
+def test_latest_snapshot_one_row_per_symbol(sample_csv):
+    clean = transform.clean(extract.read_sample_csv(sample_csv)).prices
+    snap = analytics.latest_snapshot(clean)
+    assert len(snap) == 10
+    assert (snap["high_52w"] >= snap["close"]).all()
+    assert (snap["low_52w"] <= snap["close"]).all()
