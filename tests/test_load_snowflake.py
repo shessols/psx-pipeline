@@ -53,7 +53,7 @@ def fake_write_pandas(monkeypatch):
 
 def _prices():
     return pd.DataFrame(
-        [["OGDC", pd.Timestamp("2026-12-18").date(), 1, 2, 1, 2, 10, 1, 100.0]],
+        [["OGDC", pd.Timestamp("2026-12-18").date(), 1, 2, 1, 2, 10, 1, 100.0, False]],
         columns=FACT_COLUMNS,
     )
 

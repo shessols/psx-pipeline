@@ -78,4 +78,29 @@ def test_returns_do_not_leak_across_symbols():
 
 def test_sample_file_is_fully_clean(sample_csv):
     result = transform.clean(extract.read_sample_csv(sample_csv))
-    assert result.summary == {"rows_clean": 350, "rows_rejected": 0, "symbols": 10}
+    assert result.summary == {
+        "rows_clean": 350,
+        "rows_rejected": 0,
+        "symbols": 10,
+        "rows_over_price_limit": 0,
+    }
+
+
+def test_price_limit_flags_moves_beyond_10_percent():
+    result = transform.clean(
+        raw(
+            [
+                ["OGDC", "2026-12-15", "100", "100", "100", "100", "1"],
+                ["OGDC", "2026-12-16", "110", "110", "110", "110", "1"],  # +10%: allowed
+                ["OGDC", "2026-12-17", "22", "22", "22", "22", "1"],  # 5-for-1 split day
+                ["OGDC", "2026-12-18", "22", "22", "22", "22", "1"],
+            ]
+        )
+    )
+    assert result.prices["exceeds_price_limit"].tolist() == [False, False, True, False]
+    assert result.summary["rows_over_price_limit"] == 1
+
+
+def test_price_limit_uses_rs_1_floor_for_cheap_stocks():
+    flags = transform.exceeds_price_limit(pd.Series([4.9, 5.2]), pd.Series([4.0, 4.0]))
+    assert flags.tolist() == [False, True]  # +Rs 0.90 is inside the Rs 1 floor, +Rs 1.20 is not

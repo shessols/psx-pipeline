@@ -37,7 +37,7 @@ flowchart LR
 | Transform | pandas | Types, 7 data-quality rules, de-duplication, previous close and daily % return |
 | Warehouse | Snowflake | Star schema, idempotent `MERGE` on `(SYMBOL, TRADE_DATE)` |
 | Orchestration | Airflow (TaskFlow API) | `extract -> transform -> load`, retries, weekday schedule |
-| Quality | pytest, ruff, GitHub Actions | 27 tests, lint and an offline end-to-end run on every push |
+| Quality | pytest, ruff, GitHub Actions | 29 tests, lint and an offline end-to-end run on every push |
 
 ## Data model
 
@@ -65,6 +65,11 @@ erDiagram
 Data-quality rules (rows that break one go to `rejects.csv` with the reason, never
 silently dropped): missing symbol, missing date, missing close, non-positive price,
 negative volume, high below low, close outside the day's high-low range.
+
+Days where the close moved further than PSX's daily price limit (10% of the previous close,
+or Rs 1 for cheap stocks) are kept but flagged with `exceeds_price_limit`. Normal trading
+can't do that, so they are usually splits or bonus shares, and returns across them are not
+comparable.
 
 ## Run it
 

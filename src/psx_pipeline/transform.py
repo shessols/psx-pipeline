@@ -12,6 +12,12 @@ import pandas as pd
 
 from .models import FACT_COLUMNS, PRICE_COLUMNS, PRIMARY_KEY, RAW_COLUMNS
 
+# PSX caps a stock's move in one session at 10% of the previous close, or Rs 1
+# for cheap stocks, whichever is larger. A small tolerance absorbs tick rounding.
+PRICE_LIMIT_PCT = 0.10
+PRICE_LIMIT_RS = 1.0
+PRICE_LIMIT_TOLERANCE = 0.005
+
 
 @dataclass
 class CleanResult:
@@ -24,6 +30,9 @@ class CleanResult:
             "rows_clean": len(self.prices),
             "rows_rejected": len(self.rejects),
             "symbols": int(self.prices["symbol"].nunique()) if len(self.prices) else 0,
+            "rows_over_price_limit": int(self.prices["exceeds_price_limit"].sum())
+            if len(self.prices)
+            else 0,
         }
 
 
@@ -71,7 +80,19 @@ def add_returns(df: pd.DataFrame) -> pd.DataFrame:
     out = df.sort_values(PRIMARY_KEY).reset_index(drop=True)
     out["prev_close"] = out.groupby("symbol")["close"].shift(1)
     out["daily_return_pct"] = ((out["close"] / out["prev_close"] - 1) * 100).round(4)
+    out["exceeds_price_limit"] = exceeds_price_limit(out["close"], out["prev_close"])
     return out
+
+
+def exceeds_price_limit(close: pd.Series, prev_close: pd.Series) -> pd.Series:
+    """True where a close moved further than PSX's daily price limit allows.
+
+    Normal trading can't do that, so these days are almost always corporate
+    actions (splits, bonus shares) or bad data. They are flagged, not rejected:
+    a split is a real price, but returns across it are not comparable.
+    """
+    limit = (prev_close * (PRICE_LIMIT_PCT + PRICE_LIMIT_TOLERANCE)).clip(lower=PRICE_LIMIT_RS)
+    return ((close - prev_close).abs() > limit).fillna(False).astype(bool)
 
 
 def clean(raw: pd.DataFrame) -> CleanResult:

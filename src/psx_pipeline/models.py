@@ -19,6 +19,7 @@ FACT_COLUMNS = [
     "volume",
     "prev_close",
     "daily_return_pct",
+    "exceeds_price_limit",
 ]
 
 PRIMARY_KEY = ["symbol", "trade_date"]
