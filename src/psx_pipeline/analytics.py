@@ -53,3 +53,39 @@ def latest_snapshot(prices: pd.DataFrame) -> pd.DataFrame:
     out["pct_above_52w_low"] = ((out["close"] / out["low_52w"] - 1) * 100).round(4)
     out["trade_date"] = out["trade_date"].dt.date
     return out.reset_index().sort_values("symbol").reset_index(drop=True)
+
+
+def sector_returns(prices: pd.DataFrame, symbols: pd.DataFrame) -> pd.DataFrame:
+    """Daily return per sector: simple average and weighted by value traded.
+
+    Value traded (close x volume) is the weight, so a heavily traded stock moves
+    its sector more than a thinly traded one. Days flagged as beyond the PSX
+    price limit (likely splits) are left out, since their return is not a real move.
+    Symbols missing from the reference file go into an UNKNOWN sector.
+    """
+    sectors = symbols[["symbol", "sector"]].assign(symbol=lambda s: s["symbol"].str.upper())
+    df = prices.dropna(subset=["daily_return_pct"]).merge(sectors, on="symbol", how="left")
+    if "exceeds_price_limit" in df:
+        df = df[~df["exceeds_price_limit"].astype(bool)]
+    df["sector"] = df["sector"].fillna("UNKNOWN")
+    df["value_traded"] = df["close"] * df["volume"].astype(float)
+    df["_weighted"] = df["daily_return_pct"] * df["value_traded"]
+    out = (
+        df.groupby(["trade_date", "sector"])
+        .agg(
+            symbols=("symbol", "nunique"),
+            advancers=("daily_return_pct", lambda r: int((r > 0).sum())),
+            decliners=("daily_return_pct", lambda r: int((r < 0).sum())),
+            avg_return_pct=("daily_return_pct", "mean"),
+            _weighted=("_weighted", "sum"),
+            value_traded=("value_traded", "sum"),
+        )
+        .reset_index()
+    )
+    out["value_weighted_return_pct"] = (out["_weighted"] / out["value_traded"]).where(
+        out["value_traded"] > 0
+    )
+    out = out.drop(columns="_weighted")
+    for col in ("avg_return_pct", "value_weighted_return_pct"):
+        out[col] = out[col].round(4)
+    return out.sort_values(["trade_date", "sector"]).reset_index(drop=True)

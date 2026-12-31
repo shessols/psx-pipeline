@@ -8,7 +8,7 @@ Each item stands on its own, so they can be done one at a time.
 - [x] 2. Add 52-week high/low columns to `V_LATEST_CLOSE`, plus the same in Python (`latest_snapshot.csv`).
 - [x] 3. Flag a day's close that moves more than PSX's daily price limit (10% or Rs 1) from the previous close (`exceeds_price_limit`). Flagged rather than rejected, since these days are usually splits or bonus shares.
 - [ ] 4. Expand `data/reference/symbols.csv` from 10 to the full KSE-30 list.
-- [ ] 5. Add a sector-level daily return view (`V_SECTOR_RETURNS`, volume-weighted).
+- [x] 5. Add a sector-level daily return view (`V_SECTOR_RETURNS`, weighted by value traded), plus `sector_returns.csv`.
 - [ ] 6. Pull the KSE-100 index level as its own series and compare stocks against it.
 - [ ] 7. Add a `--symbols` CLI flag to override `PSX_SYMBOLS` for one run.
 - [ ] 8. Add a `--backfill START END` CLI option that loops months safely.

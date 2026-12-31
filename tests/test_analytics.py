@@ -81,3 +81,62 @@ def test_latest_snapshot_one_row_per_symbol(sample_csv):
     assert len(snap) == 10
     assert (snap["high_52w"] >= snap["close"]).all()
     assert (snap["low_52w"] <= snap["close"]).all()
+
+
+def day_prices(rows):
+    """rows: (symbol, close, volume, daily_return_pct, exceeds_price_limit)."""
+    return pd.DataFrame(
+        [
+            {
+                "symbol": s,
+                "trade_date": pd.Timestamp("2026-12-18").date(),
+                "close": c,
+                "volume": v,
+                "daily_return_pct": r,
+                "exceeds_price_limit": x,
+            }
+            for s, c, v, r, x in rows
+        ]
+    )
+
+
+SECTORS = pd.DataFrame({"symbol": ["hbl", "MCB", "LUCK"], "sector": ["Banks", "Banks", "Cement"]})
+
+
+def test_sector_returns_weights_by_value_traded():
+    prices = day_prices(
+        [
+            ("HBL", 100.0, 9_000, 2.0, False),  # value 900,000
+            ("MCB", 100.0, 1_000, -2.0, False),  # value 100,000
+            ("LUCK", 50.0, 10, 1.0, False),
+        ]
+    )
+    out = analytics.sector_returns(prices, SECTORS).set_index("sector")
+    banks = out.loc["Banks"]
+    assert banks["symbols"] == 2 and banks["advancers"] == 1 and banks["decliners"] == 1
+    assert banks["avg_return_pct"] == 0.0
+    assert banks["value_weighted_return_pct"] == pytest.approx(1.6)  # (2*0.9) + (-2*0.1)
+    assert out.loc["Cement", "value_weighted_return_pct"] == 1.0
+
+
+def test_sector_returns_skips_split_days_and_buckets_unknown_symbols():
+    prices = day_prices(
+        [
+            ("HBL", 100.0, 1_000, -80.0, True),  # 5-for-1 split, not a real move
+            ("MCB", 100.0, 1_000, 1.0, False),
+            ("NEWCO", 10.0, 1_000, 3.0, False),
+        ]
+    )
+    out = analytics.sector_returns(prices, SECTORS).set_index("sector")
+    assert out.loc["Banks", "symbols"] == 1
+    assert out.loc["Banks", "avg_return_pct"] == 1.0
+    assert out.loc["UNKNOWN", "avg_return_pct"] == 3.0
+
+
+def test_sector_returns_on_sample_data(sample_csv):
+    from psx_pipeline.pipeline import SYMBOLS_CSV
+
+    clean = transform.clean(extract.read_sample_csv(sample_csv)).prices
+    out = analytics.sector_returns(clean, pd.read_csv(SYMBOLS_CSV))
+    assert set(out["sector"]) <= set(pd.read_csv(SYMBOLS_CSV)["sector"])
+    assert out.groupby("trade_date")["symbols"].sum().max() == 10
